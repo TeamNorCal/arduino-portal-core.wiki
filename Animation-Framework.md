@@ -12,6 +12,17 @@ From an OO design perspective, it would make sense for each animation to be impl
 
 The state classes for each animation are gathered into an `AnimationState` `union`, providing a convenient way to allocate memory to contain state for an arbitrary `Animation`. The `Animation` subclasses are gathered into an `Animations` `struct`, a static singleton instance of which is allocated by the program.
 
+# Animation Engine
+
+The main Arduino service loop must manage `Animation` and `AnimationState` instances. Basic requirements are:
+
+* Support independent animations for multiple strands of LEDs
+* Support sequencing of animations for certain portal transitions (e.g., when a portal goes neutral, show a brief 'red flash', followed by a constant white color
+
+For each strand of LEDs, a small queue/circular buffer of animations is maintained. If there is a single animation in the queue, it is repeated indefinitely. If there are multiple animations in the queue, each animation is played for one cycle (as defined by the animation itself), and then the final animation is repeated indefinitely.
+
+The queue contains a pointer to the (singleton) `Animation` instances associated with the desired animation. However, as discussed above, the state associated with animation instances is stored separately from the `Animation` class instance itself. This is accommodated by storing an array of `AnimationState` `union`s for each LED strip being managed. These arrays are the same size as the circular buffer of `Animation *` instances mentioned above. The circular buffer implementation provides visibility to the index within the internal circular buffer associated with the `Animation *` in question. Calling code makes uses of that index to find the appropriate `AnimationState` instance to use in each case.
+
 # Utilities
 
 ## `Color`
